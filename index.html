@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>家計簿</title>
+  <script>document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '">');</script>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="家計簿" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');</script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <h1>家計簿</h1>
+      <button id="theme-toggle" class="theme-toggle" title="テーマ切替" aria-label="テーマ切替">🌙</button>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="dashboard">ダッシュボード</button>
+      <button class="tab-btn" data-tab="year">年間</button>
+      <button class="tab-btn" data-tab="transactions">取引</button>
+      <button class="tab-btn" data-tab="add">入力</button>
+      <button class="tab-btn" data-tab="budget">予算</button>
+      <button class="tab-btn" data-tab="recurring">固定費</button>
+      <button class="tab-btn" data-tab="subs">サブスク</button>
+      <button class="tab-btn" data-tab="annual">年会費</button>
+      <button class="tab-btn" data-tab="tax">節税</button>
+      <button class="tab-btn" data-tab="settings">設定</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ダッシュボード -->
+    <section id="tab-dashboard" class="tab-content active">
+      <div class="month-nav">
+        <button id="prev-month">‹</button>
+        <input type="month" id="view-month" />
+        <button id="next-month">›</button>
+        <button id="this-month" class="ghost">今月</button>
+        <span id="month-range" class="month-range"></span>
+      </div>
+
+      <div class="summary-cards">
+        <div class="card income">
+          <div class="card-label">収入</div>
+          <div class="card-value" id="sum-income">¥0</div>
+        </div>
+        <div class="card expense">
+          <div class="card-label">支出</div>
+          <div class="card-value" id="sum-expense">¥0</div>
+        </div>
+        <div class="card balance">
+          <div class="card-label">収支</div>
+          <div class="card-value" id="sum-balance">¥0</div>
+        </div>
+      </div>
+
+      <div class="prediction-strip" id="prediction-strip" hidden>
+        <span class="prediction-label">月末予測（現在のペース）</span>
+        <strong id="prediction-value">¥0</strong>
+        <span class="prediction-meta" id="prediction-meta"></span>
+      </div>
+
+      <div class="savings-block" id="savings-block">
+        <div class="savings-header">
+          <span class="savings-title">月の貯金目標</span>
+          <div>
+            <span id="savings-target-display" class="savings-target">未設定</span>
+            <button id="edit-savings-goal" class="ghost icon-btn">編集</button>
+          </div>
+        </div>
+        <div class="savings-edit" id="savings-edit" hidden>
+          <input type="number" id="savings-goal-input" min="0" step="1000" placeholder="例: 50000（0で解除）" />
+          <button id="save-savings-goal" class="primary icon-btn">保存</button>
+          <button id="cancel-savings-goal" class="ghost icon-btn">キャンセル</button>
+        </div>
+        <div class="savings-progress" id="savings-progress" hidden>
+          <div class="savings-bar"><div class="savings-bar-fill" id="savings-bar-fill"></div></div>
+          <div class="savings-meta" id="savings-meta"></div>
+        </div>
+      </div>
+
+      <div class="charts">
+        <div class="chart-box">
+          <h3>カテゴリ別支出</h3>
+          <canvas id="chart-category"></canvas>
+          <div id="chart-category-empty" class="empty">データなし</div>
+        </div>
+        <div class="chart-box">
+          <h3>過去6ヶ月の推移</h3>
+          <canvas id="chart-trend"></canvas>
+        </div>
+      </div>
+
+      <div class="budget-progress">
+        <h3>予算の進捗（当月）</h3>
+        <div id="budget-progress-list"></div>
+      </div>
+    </section>
+
+    <!-- 年間 -->
+    <section id="tab-year" class="tab-content">
+      <div class="month-nav">
+        <button id="prev-year">‹</button>
+        <input type="number" id="view-year" min="2000" max="2099" />
+        <button id="next-year">›</button>
+        <button id="this-year" class="ghost">今年</button>
+      </div>
+
+      <div class="summary-cards">
+        <div class="card income">
+          <div class="card-label">年間収入</div>
+          <div class="card-value" id="year-income">¥0</div>
+        </div>
+        <div class="card expense">
+          <div class="card-label">年間支出</div>
+          <div class="card-value" id="year-expense">¥0</div>
+        </div>
+        <div class="card balance">
+          <div class="card-label">年間収支</div>
+          <div class="card-value" id="year-balance">¥0</div>
+        </div>
+      </div>
+
+      <div class="summary-cards two">
+        <div class="card">
+          <div class="card-label">月平均支出</div>
+          <div class="card-value" id="year-avg">¥0</div>
+        </div>
+        <div class="card">
+          <div class="card-label">サブスク年間総額</div>
+          <div class="card-value" id="year-sub-total">¥0</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <h3>月別 収入・支出</h3>
+        <canvas id="chart-year-monthly"></canvas>
+      </div>
+
+      <div class="chart-box">
+        <h3>カテゴリ別 年間支出</h3>
+        <canvas id="chart-year-category"></canvas>
+        <div id="chart-year-empty" class="empty">データなし</div>
+      </div>
+
+      <div class="form-card" style="max-width:560px; margin-top:16px">
+        <h3>キャッシュフロー予測</h3>
+        <p class="hint" style="margin:0">直近3ヶ月平均と固定費・サブスクから今後6ヶ月の残高推移を予測します。</p>
+        <label>現在の残高（任意・概算）
+          <input type="number" id="cashflow-balance-input" min="0" step="1000" placeholder="例: 500000" />
+        </label>
+      </div>
+
+      <div class="chart-box">
+        <h3>残高推移予測（6ヶ月先）</h3>
+        <canvas id="chart-cashflow"></canvas>
+        <div id="cashflow-summary" class="hint" style="margin-top:8px; margin-bottom:0"></div>
+      </div>
+    </section>
+
+    <!-- 取引一覧 -->
+    <section id="tab-transactions" class="tab-content">
+      <div class="filters">
+        <div class="filter-row">
+          <label>期間
+            <input type="date" id="filter-from" />
+            〜
+            <input type="date" id="filter-to" />
+          </label>
+          <label>種類
+            <select id="filter-type">
+              <option value="">すべて</option>
+              <option value="income">収入</option>
+              <option value="expense">支出</option>
+            </select>
+          </label>
+          <label>カテゴリ
+            <select id="filter-category"><option value="">すべて</option></select>
+          </label>
+        </div>
+        <div class="filter-row">
+          <label>金額
+            <input type="number" id="filter-min" placeholder="最小" />
+            〜
+            <input type="number" id="filter-max" placeholder="最大" />
+          </label>
+          <label>検索
+            <input type="text" id="filter-text" placeholder="メモを検索" />
+          </label>
+          <label class="filter-inline">
+            <input type="checkbox" id="filter-unchecked-only" />
+            未確認のみ
+          </label>
+          <button id="filter-clear" class="ghost">クリア</button>
+        </div>
+      </div>
+
+      <div class="tx-summary" id="tx-summary"></div>
+
+      <table class="tx-table">
+        <thead>
+          <tr>
+            <th class="col-check">✓</th>
+            <th data-sort="date">日付</th>
+            <th data-sort="type">種類</th>
+            <th data-sort="category">カテゴリ</th>
+            <th data-sort="amount" class="num">金額</th>
+            <th>メモ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tx-tbody"></tbody>
+      </table>
+      <div id="tx-empty" class="empty">該当する取引がありません</div>
+    </section>
+
+    <!-- 入力 -->
+    <section id="tab-add" class="tab-content">
+      <div class="templates-strip" id="templates-strip"></div>
+
+      <form id="add-form" class="form-card">
+        <h2 id="form-title">取引を追加</h2>
+        <input type="hidden" id="edit-id" />
+        <div class="form-row">
+          <label>日付
+            <input type="date" id="in-date" required />
+          </label>
+          <label>種類
+            <select id="in-type" required>
+              <option value="expense">支出</option>
+              <option value="income">収入</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>カテゴリ
+            <select id="in-category" required></select>
+          </label>
+          <label>金額（式OK: 例 <code>1200+340</code>）
+            <input type="text" inputmode="decimal" id="in-amount" required autocomplete="off" />
+            <span class="amount-eval" id="amount-eval"></span>
+          </label>
+        </div>
+        <label>メモ
+          <input type="text" id="in-memo" maxlength="100" />
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="primary">保存</button>
+          <button type="button" id="save-as-template">💾 テンプレに保存</button>
+          <button type="button" id="add-cancel" class="ghost">キャンセル</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 予算 -->
+    <section id="tab-budget" class="tab-content">
+      <p class="hint">カテゴリごとの月次予算を設定します。空欄は予算なし。</p>
+      <div id="budget-list" class="budget-list"></div>
+    </section>
+
+    <!-- 固定費 -->
+    <section id="tab-recurring" class="tab-content">
+      <p class="hint">毎月発生する取引のテンプレート。「今月分を一括登録」で当月の取引に追加されます。</p>
+      <button id="apply-recurring" class="primary">今月分を一括登録</button>
+
+      <form id="recurring-form" class="form-card">
+        <h3 id="recurring-form-title">固定費を追加</h3>
+        <input type="hidden" id="recurring-edit-id" />
+        <div class="form-row">
+          <label>ラベル
+            <input type="text" id="r-label" required maxlength="40" />
+          </label>
+          <label>毎月の日
+            <input type="number" id="r-day" min="1" max="31" value="1" required />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>種類
+            <select id="r-type">
+              <option value="expense">支出</option>
+              <option value="income">収入</option>
+            </select>
+          </label>
+          <label>カテゴリ
+            <select id="r-category" required></select>
+          </label>
+          <label>金額
+            <input type="number" id="r-amount" min="0" required />
+          </label>
+        </div>
+        <label>メモ
+          <input type="text" id="r-memo" maxlength="100" />
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="primary">保存</button>
+          <button type="button" id="recurring-cancel" class="ghost">キャンセル</button>
+        </div>
+      </form>
+
+      <table class="tx-table">
+        <thead>
+          <tr><th>ラベル</th><th>日</th><th>種類</th><th>カテゴリ</th><th class="num">金額</th><th></th></tr>
+        </thead>
+        <tbody id="recurring-tbody"></tbody>
+      </table>
+      <div id="recurring-empty" class="empty">固定費はまだ登録されていません</div>
+    </section>
+
+    <!-- サブスク -->
+    <section id="tab-subs" class="tab-content">
+      <p class="hint">毎月のサブスクリプションを管理。月額合計と今月の支出に占める割合を表示します。</p>
+
+      <div class="summary-cards">
+        <div class="card expense">
+          <div class="card-label">月額合計</div>
+          <div class="card-value" id="sub-total">¥0</div>
+        </div>
+        <div class="card balance">
+          <div class="card-label">今月支出に占める割合</div>
+          <div class="card-value" id="sub-percent">—</div>
+        </div>
+        <div class="card">
+          <div class="card-label">登録数</div>
+          <div class="card-value" id="sub-count">0件</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <h3>カテゴリ別内訳</h3>
+        <canvas id="chart-sub-category"></canvas>
+        <div id="chart-sub-empty" class="empty">データなし</div>
+      </div>
+
+      <form id="sub-form" class="form-card">
+        <h3 id="sub-form-title">サブスクを追加</h3>
+        <input type="hidden" id="sub-edit-id" />
+        <div class="form-row">
+          <label>サービス名
+            <input type="text" id="s-name" required maxlength="40" />
+          </label>
+          <label>カテゴリ
+            <select id="s-category" required></select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>月額
+            <input type="number" id="s-amount" min="0" required />
+          </label>
+          <label>メモ
+            <input type="text" id="s-memo" maxlength="100" />
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="primary">保存</button>
+          <button type="button" id="sub-cancel" class="ghost">キャンセル</button>
+        </div>
+      </form>
+
+      <table class="tx-table">
+        <thead>
+          <tr><th>サービス名</th><th>カテゴリ</th><th class="num">月額</th><th class="num">割合</th><th>メモ</th><th></th></tr>
+        </thead>
+        <tbody id="sub-tbody"></tbody>
+      </table>
+      <div id="sub-empty" class="empty">サブスクはまだ登録されていません</div>
+    </section>
+
+    <!-- 年会費 -->
+    <section id="tab-annual" class="tab-content">
+      <p class="hint">年単位で発生する固定費（年会費・年払い保険・更新料など）の概算。月平均と発生月の偏りが見えます。</p>
+
+      <div class="summary-cards">
+        <div class="card expense">
+          <div class="card-label">年間合計</div>
+          <div class="card-value" id="annual-total">¥0</div>
+        </div>
+        <div class="card balance">
+          <div class="card-label">月平均（÷12）</div>
+          <div class="card-value" id="annual-monthly-avg">¥0</div>
+        </div>
+        <div class="card">
+          <div class="card-label">登録数</div>
+          <div class="card-value" id="annual-count">0件</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <h3>月別の発生額</h3>
+        <canvas id="chart-annual-monthly"></canvas>
+        <div id="chart-annual-empty" class="empty">データなし</div>
+      </div>
+
+      <form id="annual-form" class="form-card">
+        <h3 id="annual-form-title">年会費を追加</h3>
+        <input type="hidden" id="annual-edit-id" />
+        <div class="form-row">
+          <label>名称
+            <input type="text" id="a-name" required maxlength="40" />
+          </label>
+          <label>カテゴリ
+            <select id="a-category" required></select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>年額
+            <input type="number" id="a-amount" min="0" required />
+          </label>
+          <label>発生月
+            <select id="a-month" required>
+              <option value="1">1月</option>
+              <option value="2">2月</option>
+              <option value="3">3月</option>
+              <option value="4">4月</option>
+              <option value="5">5月</option>
+              <option value="6">6月</option>
+              <option value="7">7月</option>
+              <option value="8">8月</option>
+              <option value="9">9月</option>
+              <option value="10">10月</option>
+              <option value="11">11月</option>
+              <option value="12">12月</option>
+            </select>
+          </label>
+        </div>
+        <label>メモ
+          <input type="text" id="a-memo" maxlength="100" />
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="primary">保存</button>
+          <button type="button" id="annual-cancel" class="ghost">キャンセル</button>
+        </div>
+      </form>
+
+      <table class="tx-table">
+        <thead>
+          <tr>
+            <th>名称</th>
+            <th>カテゴリ</th>
+            <th>発生月</th>
+            <th class="num">年額</th>
+            <th class="num">月割</th>
+            <th>メモ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="annual-tbody"></tbody>
+      </table>
+      <div id="annual-empty" class="empty">年会費はまだ登録されていません</div>
+    </section>
+
+    <!-- 節税 -->
+    <section id="tab-tax" class="tab-content">
+      <div class="month-nav">
+        <button id="tax-prev-year">‹</button>
+        <input type="number" id="tax-year" min="2000" max="2099" />
+        <button id="tax-next-year">›</button>
+        <button id="tax-this-year" class="ghost">今年</button>
+      </div>
+
+      <div class="form-card" style="max-width:560px">
+        <h3>収入の補正（任意）</h3>
+        <p class="hint" style="margin:0">給料を家計簿に入力していない場合は、概算年収を入れると ふるさと納税 などの目安が出ます。</p>
+        <label>概算年収（円）
+          <input type="number" id="tax-income-override" min="0" step="10000" placeholder="例: 5000000" />
+        </label>
+      </div>
+
+      <div id="tax-summary" class="hint" style="margin-top:14px"></div>
+      <div id="tax-list"></div>
+
+      <p class="hint" style="margin-top:16px">
+        ※ 概算です。正確な金額・適用可否は国税庁の公式情報か、税理士にご確認ください。
+        制度は年度により変わります。
+      </p>
+    </section>
+
+    <!-- 設定 -->
+    <section id="tab-settings" class="tab-content">
+      <div class="setting-block">
+        <h3>カテゴリ管理</h3>
+        <div class="cat-columns">
+          <div>
+            <h4>支出カテゴリ</h4>
+            <ul id="cat-expense-list"></ul>
+            <form id="cat-expense-form" class="inline-form">
+              <input type="text" id="cat-expense-input" placeholder="新しいカテゴリ" maxlength="20" />
+              <button type="submit">追加</button>
+            </form>
+          </div>
+          <div>
+            <h4>収入カテゴリ</h4>
+            <ul id="cat-income-list"></ul>
+            <form id="cat-income-form" class="inline-form">
+              <input type="text" id="cat-income-input" placeholder="新しいカテゴリ" maxlength="20" />
+              <button type="submit">追加</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="setting-block">
+        <h3>レシート画像のインポート</h3>
+        <p class="hint">
+          Claude Code にレシート写真（JPG/PNG）を渡すと、自動でカテゴリ分けされた CSV を生成します。
+        </p>
+        <ol class="steps">
+          <li>Claude Code を起動して、次のように依頼:
+            <pre class="cmd-example">レシートを家計簿に取り込んで
+（画像のパス: ~/Downloads/receipt.jpg、またはフォルダ）</pre>
+          </li>
+          <li>処理件数とカテゴリ別合計が表示される</li>
+          <li>下の「CSVインポート」で <code>~/Downloads/kakeibo_receipt_*.csv</code> を選択（重複は自動でスキップ）</li>
+        </ol>
+        <p class="hint">
+          ※ スキル名: <code>kakeibo-money-receipt-import</code>（HEIC形式は事前に JPG/PNG 変換が必要）
+        </p>
+      </div>
+
+      <div class="setting-block">
+        <h3>クレジットカード明細のインポート</h3>
+        <p class="hint">
+          Claude Code に PDF を渡すと、自動でカテゴリ分けされた CSV を生成します。
+          そのCSVを下の「CSVインポート」から取り込めば取引一覧に追加されます。
+        </p>
+        <ol class="steps">
+          <li>Claude Code を起動して、次のように依頼:
+            <pre class="cmd-example">クレジットカード明細PDFを家計簿に取り込んで
+（PDFのパス: ~/Downloads/明細.pdf など）</pre>
+          </li>
+          <li>抽出件数とカテゴリ別合計が表示される。問題なければ次へ</li>
+          <li>下の「CSVインポート」で <code>~/Downloads/kakeibo_cc_*.csv</code> を選択</li>
+        </ol>
+        <p class="hint">
+          ※ スキル名: <code>kakeibo-money-cc-import</code>（<code>~/.claude/skills/</code> に配置済み）
+        </p>
+      </div>
+
+      <div class="setting-block">
+        <h3>データのバックアップ</h3>
+        <div class="form-actions">
+          <button id="export-csv">CSVエクスポート</button>
+          <button id="export-json">JSONエクスポート（全データ）</button>
+        </div>
+        <div class="form-actions">
+          <label class="file-label">
+            CSVインポート
+            <input type="file" id="import-csv" accept=".csv" />
+          </label>
+          <label class="file-label">
+            JSONインポート
+            <input type="file" id="import-json" accept=".json" />
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-block">
+        <h3>重複取引の削除</h3>
+        <p class="hint">既存の取引から「日付・金額」が一致するものを検出し、1件だけ残して残りを削除します（最も古いID＝先に入力したものを優先で残す）。</p>
+        <div class="form-actions">
+          <button id="dedup-preview">重複をチェック</button>
+          <button id="dedup-apply" class="danger-btn">重複を削除する</button>
+        </div>
+        <div id="dedup-result" class="dedup-result"></div>
+      </div>
+
+      <div class="setting-block danger">
+        <h3>データ初期化</h3>
+        <p class="hint">「取引のみ削除」は取引データだけを消し、カテゴリ・予算・固定費・サブスク・年会費・設定は保持します。「全データを削除」はすべて消します。元に戻せません。</p>
+        <div class="form-actions">
+          <button id="reset-transactions" class="danger-btn">取引のみ削除</button>
+          <button id="reset-all" class="danger-btn">全データを削除</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+</body>
+</html>
