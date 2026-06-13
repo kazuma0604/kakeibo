@@ -37,9 +37,22 @@
     </nav>
   </header>
 
+  <div id="demo-banner" class="demo-banner" hidden>
+    <span>デモデータ表示中（架空のサンプルデータです）</span>
+    <button id="demo-reset">リセット</button>
+  </div>
+
   <main>
     <!-- ダッシュボード -->
     <section id="tab-dashboard" class="tab-content active">
+      <div id="demo-cta" class="demo-cta" hidden>
+        <div class="demo-cta-text">
+          <strong>データがまだありません</strong>
+          <span>「デモデータを試す」を押すと、約3ヶ月分の架空データでグラフや集計の動きを確認できます。いつでもリセットで元に戻せます。</span>
+        </div>
+        <button id="demo-start" class="primary">デモデータを試す</button>
+      </div>
+
       <div class="month-nav">
         <button id="prev-month">‹</button>
         <input type="month" id="view-month" />

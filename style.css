@@ -16,6 +16,9 @@
   --danger-bg: #fee2e2;
   --code-bg: #0f172a;
   --code-text: #e2e8f0;
+  --demo-bg: #fef3c7;
+  --demo-border: #fcd34d;
+  --demo-text: #92400e;
   --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
 }
 
@@ -29,6 +32,9 @@ body.dark {
   --border: #334155;
   --danger-bg: rgba(239, 68, 68, 0.18);
   --code-bg: #020617;
+  --demo-bg: rgba(245, 158, 11, 0.16);
+  --demo-border: rgba(245, 158, 11, 0.4);
+  --demo-text: #fbbf24;
   --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
 }
 
@@ -647,6 +653,49 @@ label {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 12px;
 }
+
+/* デモモード */
+.demo-banner {
+  background: var(--demo-bg);
+  color: var(--demo-text);
+  border-bottom: 1px solid var(--demo-border);
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.demo-banner[hidden] { display: none; }
+.demo-banner button {
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.demo-cta {
+  background: var(--surface);
+  border: 1px dashed var(--primary);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow);
+}
+.demo-cta[hidden] { display: none; }
+.demo-cta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+  flex: 1;
+  min-width: 240px;
+}
+.demo-cta-text strong { color: var(--text); font-size: 14px; }
 
 .toast {
   position: fixed;

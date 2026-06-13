@@ -91,6 +91,7 @@ function render() {
     case 'tax': renderTax(); break;
     case 'settings': renderSettings(); break;
   }
+  updateDemoUI();
 }
 
 function chartTextColor() {
@@ -1221,6 +1222,158 @@ function showDedupResult({ dupGroups, removeIds }, didApply) {
   `;
 }
 
+// ---------- demo data ----------
+// ポートフォリオ公開用: 取引が空のときだけ「デモデータを試す」ボタンを表示し、
+// 約3ヶ月分の架空データを投入する。投入前のデータは別キーに退避し、
+// 「リセット」で投入前の状態へ完全に戻す（実データとの混同防止）。
+const DEMO_BACKUP_KEY = 'kakeibo_demo_backup_v1';
+
+function isDemoMode() { return localStorage.getItem(DEMO_BACKUP_KEY) !== null; }
+
+function demoRand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function demoPick(arr) { return arr[demoRand(0, arr.length - 1)]; }
+function demoLastDay(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+// 架空の家計データを生成（店名・メモはすべて架空 or 一般チェーン名のみ）
+function buildDemoData() {
+  const d = clone(DEFAULT_DATA);
+  d.prefs.theme = (data.prefs && data.prefs.theme) || 'light'; // テーマは現在の設定を引き継ぐ
+  d.prefs.savingsGoal = 50000;
+  d.prefs.currentBalance = 1250000;
+
+  let id = 1;
+  const today = todayISO();
+  const push = (date, type, category, amount, memo) => {
+    if (date > today) return; // 未来日はスキップ
+    d.transactions.push({ id: id++, date, type, category, amount, memo });
+  };
+  const dayOf = (ym, dd) => `${ym}-${String(Math.min(dd, demoLastDay(ym))).padStart(2, '0')}`;
+  const randDay = ym => dayOf(ym, demoRand(1, demoLastDay(ym)));
+
+  const months = [];
+  for (let i = 3; i >= 0; i--) months.push(shiftMonth(todayYM(), -i));
+
+  months.forEach((ym, mi) => {
+    // 収入（月2件: 給料 + 副業）
+    push(dayOf(ym, 25), 'income', '給料', 285000, '給与振込');
+    push(dayOf(ym, demoRand(26, 28)), 'income', '副業', demoRand(15, 45) * 1000, demoPick(['フリマアプリ売上', 'ハンドメイド販売', 'ライティング報酬']));
+
+    // 固定費系
+    push(dayOf(ym, 27), 'expense', '家賃', 85000, '家賃');
+    push(dayOf(ym, demoRand(3, 6)), 'expense', '光熱費', demoRand(45, 95) * 100, '電気代');
+    push(dayOf(ym, demoRand(10, 14)), 'expense', '光熱費', demoRand(28, 60) * 100, '都市ガス');
+    if (mi % 2 === 0) push(dayOf(ym, demoRand(15, 20)), 'expense', '光熱費', demoRand(38, 52) * 100, '水道代（2ヶ月分）');
+    push(dayOf(ym, 10), 'expense', '通信費', 2970, 'スマホ料金');
+    push(dayOf(ym, 5), 'expense', '通信費', 4950, '光回線');
+
+    // サブスク（取引としても計上）
+    push(dayOf(ym, 2), 'expense', '娯楽', 1490, 'Netflix');
+    push(dayOf(ym, 15), 'expense', '娯楽', 980, 'Spotify');
+    push(dayOf(ym, 8), 'expense', '娯楽', 600, 'Amazonプライム');
+
+    // 食費（スーパー / コンビニ / 外食）
+    for (let i = 0, n = demoRand(14, 17); i < n; i++)
+      push(randDay(ym), 'expense', '食費', demoRand(15, 48) * 100, demoPick(['ライフ', 'イオン', '業務スーパー', 'まいばすけっと', 'OKストア']));
+    for (let i = 0, n = demoRand(12, 16); i < n; i++)
+      push(randDay(ym), 'expense', '食費', demoRand(3, 12) * 100, demoPick(['セブン-イレブン', 'ファミリーマート', 'ローソン']));
+    for (let i = 0, n = demoRand(7, 10); i < n; i++)
+      push(randDay(ym), 'expense', '食費', demoRand(8, 30) * 100, demoPick(['サイゼリヤ', '丸亀製麺', 'マクドナルド', 'スシロー', '大戸屋']));
+
+    // 日用品
+    for (let i = 0, n = demoRand(5, 7); i < n; i++)
+      push(randDay(ym), 'expense', '日用品', demoRand(4, 28) * 100, demoPick(['マツモトキヨシ', 'ウエルシア', 'ダイソー', 'セリア', 'ニトリ']));
+
+    // 交通費
+    for (let i = 0; i < 3; i++)
+      push(randDay(ym), 'expense', '交通費', demoPick([1000, 2000, 3000, 5000]), 'Suicaチャージ');
+
+    // 医療費（出ない月もある）
+    if (demoRand(0, 1) === 1)
+      push(randDay(ym), 'expense', '医療費', demoRand(8, 32) * 100, demoPick(['内科 診察', '調剤薬局', '歯科 定期検診']));
+
+    // 娯楽・衣服・育児・手芸
+    for (let i = 0, n = demoRand(2, 4); i < n; i++)
+      push(randDay(ym), 'expense', '娯楽', demoRand(8, 35) * 100, demoPick(['映画館', '書店', 'ゲームソフト', 'カラオケ']));
+    for (let i = 0, n = demoRand(1, 2); i < n; i++)
+      push(randDay(ym), 'expense', '衣服', demoRand(15, 60) * 100, demoPick(['ユニクロ', 'GU', 'しまむら']));
+    for (let i = 0, n = demoRand(3, 5); i < n; i++)
+      push(randDay(ym), 'expense', '育児', demoRand(10, 40) * 100, demoPick(['西松屋', 'アカチャンホンポ', 'おむつ・ミルク']));
+    for (let i = 0, n = demoRand(0, 2); i < n; i++)
+      push(randDay(ym), 'expense', '手芸', demoRand(5, 25) * 100, demoPick(['ユザワヤ', '手芸センター', '毛糸・生地']));
+  });
+
+  // 予算（達成 / 警告 / 超過 が混ざるように設定）
+  d.budgets = { '食費': 70000, '日用品': 10000, '光熱費': 15000, '通信費': 8000, '交通費': 8000, '娯楽': 15000, '衣服': 10000, '育児': 15000 };
+
+  // 固定費・サブスク・年会費・テンプレ
+  d.recurring = [
+    { id: id++, label: '家賃', day: 27, type: 'expense', category: '家賃', amount: 85000, memo: '家賃' },
+    { id: id++, label: '給料', day: 25, type: 'income', category: '給料', amount: 285000, memo: '給与振込' },
+    { id: id++, label: '光回線', day: 5, type: 'expense', category: '通信費', amount: 4950, memo: '光回線' },
+    { id: id++, label: 'スマホ', day: 10, type: 'expense', category: '通信費', amount: 2970, memo: 'スマホ料金' }
+  ];
+  d.subscriptions = [
+    { id: id++, name: 'Netflix', category: '娯楽', amount: 1490, memo: 'スタンダードプラン' },
+    { id: id++, name: 'Spotify', category: '娯楽', amount: 980, memo: '' },
+    { id: id++, name: 'Amazonプライム', category: '娯楽', amount: 600, memo: '年払いの月割り' },
+    { id: id++, name: 'iCloud+', category: '通信費', amount: 130, memo: '50GB' }
+  ];
+  d.annualFees = [
+    { id: id++, name: 'クレジットカード年会費', category: 'その他', amount: 11000, month: 4, memo: '' },
+    { id: id++, name: '火災保険（年払い）', category: '家賃', amount: 12000, month: 9, memo: '賃貸契約の更新' },
+    { id: id++, name: '自転車保険（年払い）', category: 'その他', amount: 4500, month: 7, memo: '' }
+  ];
+  d.templates = [
+    { id: id++, label: 'スーパー', type: 'expense', category: '食費', amount: 3000, memo: 'ライフ' },
+    { id: id++, label: 'コンビニ', type: 'expense', category: '食費', amount: 500, memo: 'セブン-イレブン' },
+    { id: id++, label: 'Suicaチャージ', type: 'expense', category: '交通費', amount: 3000, memo: 'Suicaチャージ' }
+  ];
+  d.nextId = id;
+  return d;
+}
+
+function startDemo() {
+  if (isDemoMode()) return;
+  if (data.transactions.length > 0) { showToast('取引データがあるためデモは開始できません'); return; }
+  localStorage.setItem(DEMO_BACKUP_KEY, JSON.stringify(data)); // 投入前の状態を退避
+  data = buildDemoData();
+  saveData();
+  state.viewMonth = billingMonthOf(todayISO());
+  state.viewYear = new Date().getFullYear();
+  applyTheme();
+  render();
+  showToast('デモデータを投入しました（すべて架空のデータです）');
+}
+
+function resetDemo() {
+  const backup = localStorage.getItem(DEMO_BACKUP_KEY);
+  if (backup === null) return;
+  if (!confirm('デモデータをすべて削除して、デモ前の状態に戻します。よろしいですか？')) return;
+  try {
+    const parsed = JSON.parse(backup);
+    data = { ...clone(DEFAULT_DATA), ...parsed,
+      categories: { ...DEFAULT_DATA.categories, ...(parsed.categories || {}) } };
+  } catch {
+    data = clone(DEFAULT_DATA);
+  }
+  localStorage.removeItem(DEMO_BACKUP_KEY);
+  saveData();
+  applyTheme();
+  render();
+  showToast('デモデータを削除しました');
+}
+
+function updateDemoUI() {
+  const banner = document.getElementById('demo-banner');
+  const cta = document.getElementById('demo-cta');
+  const demo = isDemoMode();
+  if (banner) banner.hidden = !demo;
+  if (cta) cta.hidden = demo || data.transactions.length > 0;
+}
+
 // ---------- escaping ----------
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1688,6 +1841,10 @@ function init() {
     showDedupResult(findDuplicates(), true);
     showToast(`${removedCount}件の重複を削除しました`);
   });
+
+  // demo data
+  document.getElementById('demo-start').addEventListener('click', startDemo);
+  document.getElementById('demo-reset').addEventListener('click', resetDemo);
 
   // reset (取引のみ)
   document.getElementById('reset-transactions').addEventListener('click', () => {
