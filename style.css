@@ -160,6 +160,16 @@ input:focus, select:focus {
   outline: none;
   border-color: var(--primary);
 }
+/* キーボード操作時のみ高コントラストなフォーカスリングを付与（マウス操作時の見た目は不変） */
+input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+button:focus-visible, .file-label:focus-visible, .tab-btn:focus-visible,
+.template-btn:focus-visible, .tx-table th[data-sort]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 
 label {
   display: flex;
@@ -516,7 +526,7 @@ label {
   font-size: 13px;
 }
 .dedup-head { font-weight: 600; margin-bottom: 4px; }
-.dedup-keep { color: var(--accent); }
+.dedup-keep { color: var(--income); }
 .dedup-dup { color: var(--danger); opacity: 0.85; }
 
 .cat-columns {
@@ -591,7 +601,7 @@ label {
 .tax-card.status-recommended { border-left-color: var(--balance); }
 .tax-card.status-attention { border-left-color: var(--warn); }
 .tax-card.status-required { border-left-color: var(--expense); }
-.tax-card.status-info, .tax-card.status-maybe, .tax-card.status-check { border-left-color: var(--text-muted); }
+.tax-card.status-info, .tax-card.status-maybe, .tax-card.status-check, .tax-card.status-note { border-left-color: var(--text-muted); }
 .tax-header {
   display: flex;
   justify-content: space-between;

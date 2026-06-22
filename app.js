@@ -1,4 +1,6 @@
 // 家計簿アプリ - シングルユーザー、localStorage 永続化
+(function () {
+'use strict';
 
 const STORAGE_KEY = 'kakeibo_data_v1';
 
@@ -72,7 +74,11 @@ function showToast(msg) {
 // ---------- tab switching ----------
 function setTab(name) {
   state.tab = name;
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    const isActive = b.dataset.tab === name;
+    b.classList.toggle('active', isActive);
+    b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
   document.querySelectorAll('.tab-content').forEach(s => s.classList.toggle('active', s.id === `tab-${name}`));
   render();
 }
@@ -372,7 +378,7 @@ function populateFilterCategorySelect() {
   const current = sel.value;
   const all = [...data.categories.income, ...data.categories.expense];
   const unique = [...new Set(all)];
-  sel.innerHTML = '<option value="">すべて</option>' + unique.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+  sel.innerHTML = '<option value="">すべて</option>' + unique.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   sel.value = current;
 }
 
@@ -393,7 +399,7 @@ function renderAddForm() {
 function refreshCategorySelect(sel, type, selected) {
   const cats = data.categories[type] || [];
   const cur = selected !== undefined ? selected : sel.value;
-  sel.innerHTML = cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+  sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   if (cats.includes(cur)) sel.value = cur;
 }
 
@@ -427,7 +433,7 @@ function renderBudget() {
     const val = data.budgets[cat] || '';
     row.innerHTML = `
       <div>${escapeHtml(cat)}</div>
-      <input type="number" min="0" step="100" data-budget-cat="${escapeAttr(cat)}" value="${val}" placeholder="月予算" />
+      <input type="number" min="0" step="100" data-budget-cat="${escapeHtml(cat)}" value="${val}" placeholder="月予算" />
     `;
     list.appendChild(row);
   });
@@ -1077,7 +1083,7 @@ function renderCatList(type) {
   ul.innerHTML = '';
   data.categories[type].forEach(cat => {
     const li = document.createElement('li');
-    li.innerHTML = `<span>${escapeHtml(cat)}</span><button data-cat-del="${type}|${escapeAttr(cat)}">削除</button>`;
+    li.innerHTML = `<span>${escapeHtml(cat)}</span><button data-cat-del="${type}|${escapeHtml(cat)}">削除</button>`;
     ul.appendChild(li);
   });
 }
@@ -1378,7 +1384,6 @@ function updateDemoUI() {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function escapeAttr(s) { return escapeHtml(s); }
 
 // ---------- wiring ----------
 function init() {
@@ -1868,3 +1873,4 @@ function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
+})();

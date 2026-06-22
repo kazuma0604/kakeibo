@@ -3,19 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
   <title>家計簿</title>
-  <script>document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '">');</script>
+  <meta name="description" content="ブラウザだけで動く、登録不要・無料の家計簿アプリ。カテゴリ別グラフ・予算管理・CSVインポートに対応し、データはすべて端末内に保存されます。" />
+  <link rel="canonical" href="https://kazuma0604.github.io/kakeibo/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="家計簿 — シンプル家計簿アプリ" />
+  <meta property="og:description" content="ブラウザだけで動く、登録不要・無料の家計簿アプリ。カテゴリ別グラフ・予算管理・CSVインポートに対応し、データはすべて端末内に保存されます。" />
+  <meta property="og:url" content="https://kazuma0604.github.io/kakeibo/" />
+  <meta property="og:image" content="https://kazuma0604.github.io/kakeibo/icon.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="家計簿 — シンプル家計簿アプリ" />
+  <meta name="twitter:description" content="ブラウザだけで動く、登録不要・無料の家計簿アプリ。カテゴリ別グラフ・予算管理・CSVインポートに対応し、データはすべて端末内に保存されます。" />
+  <meta name="twitter:image" content="https://kazuma0604.github.io/kakeibo/icon.svg" />
+
+  <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="家計簿" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script>document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -23,17 +33,17 @@
       <h1>家計簿 <span id="pf-demo-badge" class="pf-demo-badge" title="個人開発Labのポートフォリオ用デモアプリです。入力データはお使いの端末内にのみ保存されます。" hidden>DEMO</span></h1>
       <button id="theme-toggle" class="theme-toggle" title="テーマ切替" aria-label="テーマ切替">🌙</button>
     </div>
-    <nav class="tabs">
-      <button class="tab-btn active" data-tab="dashboard">ダッシュボード</button>
-      <button class="tab-btn" data-tab="year">年間</button>
-      <button class="tab-btn" data-tab="transactions">取引</button>
-      <button class="tab-btn" data-tab="add">入力</button>
-      <button class="tab-btn" data-tab="budget">予算</button>
-      <button class="tab-btn" data-tab="recurring">固定費</button>
-      <button class="tab-btn" data-tab="subs">サブスク</button>
-      <button class="tab-btn" data-tab="annual">年会費</button>
-      <button class="tab-btn" data-tab="tax">節税</button>
-      <button class="tab-btn" data-tab="settings">設定</button>
+    <nav class="tabs" role="tablist" aria-label="家計簿の表示切替">
+      <button class="tab-btn active" data-tab="dashboard" id="tab-btn-dashboard" role="tab" aria-selected="true" aria-controls="tab-dashboard">ダッシュボード</button>
+      <button class="tab-btn" data-tab="year" id="tab-btn-year" role="tab" aria-selected="false" aria-controls="tab-year">年間</button>
+      <button class="tab-btn" data-tab="transactions" id="tab-btn-transactions" role="tab" aria-selected="false" aria-controls="tab-transactions">取引</button>
+      <button class="tab-btn" data-tab="add" id="tab-btn-add" role="tab" aria-selected="false" aria-controls="tab-add">入力</button>
+      <button class="tab-btn" data-tab="budget" id="tab-btn-budget" role="tab" aria-selected="false" aria-controls="tab-budget">予算</button>
+      <button class="tab-btn" data-tab="recurring" id="tab-btn-recurring" role="tab" aria-selected="false" aria-controls="tab-recurring">固定費</button>
+      <button class="tab-btn" data-tab="subs" id="tab-btn-subs" role="tab" aria-selected="false" aria-controls="tab-subs">サブスク</button>
+      <button class="tab-btn" data-tab="annual" id="tab-btn-annual" role="tab" aria-selected="false" aria-controls="tab-annual">年会費</button>
+      <button class="tab-btn" data-tab="tax" id="tab-btn-tax" role="tab" aria-selected="false" aria-controls="tab-tax">節税</button>
+      <button class="tab-btn" data-tab="settings" id="tab-btn-settings" role="tab" aria-selected="false" aria-controls="tab-settings">設定</button>
     </nav>
   </header>
 
@@ -44,7 +54,7 @@
 
   <main>
     <!-- ダッシュボード -->
-    <section id="tab-dashboard" class="tab-content active">
+    <section id="tab-dashboard" class="tab-content active" role="tabpanel" aria-labelledby="tab-btn-dashboard">
       <div id="demo-cta" class="demo-cta" hidden>
         <div class="demo-cta-text">
           <strong>データがまだありません</strong>
@@ -54,9 +64,9 @@
       </div>
 
       <div class="month-nav">
-        <button id="prev-month">‹</button>
-        <input type="month" id="view-month" />
-        <button id="next-month">›</button>
+        <button id="prev-month" aria-label="前の月">‹</button>
+        <input type="month" id="view-month" aria-label="表示する月" />
+        <button id="next-month" aria-label="次の月">›</button>
         <button id="this-month" class="ghost">今月</button>
         <span id="month-range" class="month-range"></span>
       </div>
@@ -120,11 +130,11 @@
     </section>
 
     <!-- 年間 -->
-    <section id="tab-year" class="tab-content">
+    <section id="tab-year" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-year">
       <div class="month-nav">
-        <button id="prev-year">‹</button>
-        <input type="number" id="view-year" min="2000" max="2099" />
-        <button id="next-year">›</button>
+        <button id="prev-year" aria-label="前の年">‹</button>
+        <input type="number" id="view-year" min="2000" max="2099" aria-label="表示する年" />
+        <button id="next-year" aria-label="次の年">›</button>
         <button id="this-year" class="ghost">今年</button>
       </div>
 
@@ -181,7 +191,7 @@
     </section>
 
     <!-- 取引一覧 -->
-    <section id="tab-transactions" class="tab-content">
+    <section id="tab-transactions" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-transactions">
       <div class="filters">
         <div class="filter-row">
           <label>期間
@@ -237,7 +247,7 @@
     </section>
 
     <!-- 入力 -->
-    <section id="tab-add" class="tab-content">
+    <section id="tab-add" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-add">
       <div class="templates-strip" id="templates-strip"></div>
 
       <form id="add-form" class="form-card">
@@ -275,13 +285,13 @@
     </section>
 
     <!-- 予算 -->
-    <section id="tab-budget" class="tab-content">
+    <section id="tab-budget" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-budget">
       <p class="hint">カテゴリごとの月次予算を設定します。空欄は予算なし。</p>
       <div id="budget-list" class="budget-list"></div>
     </section>
 
     <!-- 固定費 -->
-    <section id="tab-recurring" class="tab-content">
+    <section id="tab-recurring" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-recurring">
       <p class="hint">毎月発生する取引のテンプレート。「今月分を一括登録」で当月の取引に追加されます。</p>
       <button id="apply-recurring" class="primary">今月分を一括登録</button>
 
@@ -329,7 +339,7 @@
     </section>
 
     <!-- サブスク -->
-    <section id="tab-subs" class="tab-content">
+    <section id="tab-subs" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-subs">
       <p class="hint">毎月のサブスクリプションを管理。月額合計と今月の支出に占める割合を表示します。</p>
 
       <div class="summary-cards">
@@ -388,7 +398,7 @@
     </section>
 
     <!-- 年会費 -->
-    <section id="tab-annual" class="tab-content">
+    <section id="tab-annual" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-annual">
       <p class="hint">年単位で発生する固定費（年会費・年払い保険・更新料など）の概算。月平均と発生月の偏りが見えます。</p>
 
       <div class="summary-cards">
@@ -471,11 +481,11 @@
     </section>
 
     <!-- 節税 -->
-    <section id="tab-tax" class="tab-content">
+    <section id="tab-tax" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-tax">
       <div class="month-nav">
-        <button id="tax-prev-year">‹</button>
-        <input type="number" id="tax-year" min="2000" max="2099" />
-        <button id="tax-next-year">›</button>
+        <button id="tax-prev-year" aria-label="前の年">‹</button>
+        <input type="number" id="tax-year" min="2000" max="2099" aria-label="対象の年" />
+        <button id="tax-next-year" aria-label="次の年">›</button>
         <button id="tax-this-year" class="ghost">今年</button>
       </div>
 
@@ -497,7 +507,7 @@
     </section>
 
     <!-- 設定 -->
-    <section id="tab-settings" class="tab-content">
+    <section id="tab-settings" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-settings">
       <div class="setting-block">
         <h3>カテゴリ管理</h3>
         <div class="cat-columns">
